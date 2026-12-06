@@ -39,17 +39,13 @@ jobs:
           mkdir -p $APK_BUILD_DIR
           cp -r . $APK_BUILD_DIR
 
-      - name: Decode key.properties file
+      # TEST BUILD ONLY (fork branch, never PR'd): no signing secrets on the fork,
+      # so sign with the runner's debug key and use a separate app id to install next to the store app.
+      - name: Test build - debug signing, side-by-side app id
         working-directory: ${{ env.APK_BUILD_DIR }}
-        env:
-          ENCODED_STRING: ${{ secrets.ANDROID_KEY_PROPERTIES }}
-        run: echo $ENCODED_STRING | base64 -di > app/android/key.properties
-
-      - name: Decode android-keystore.jks file
-        working-directory: ${{ env.APK_BUILD_DIR }}
-        env:
-          ENCODED_STRING: ${{ secrets.ANDROID_KEY_STORE }}
-        run: mkdir secrets && echo $ENCODED_STRING | base64 -di > secrets/android-keystore.jks
+        run: |
+          sed -i 's/signingConfig signingConfigs.release/signingConfig signingConfigs.debug\n            applicationIdSuffix ".tvtest"/' app/android/app/build.gradle
+          grep -n -A6 "buildTypes" app/android/app/build.gradle
 
       - name: Set up JDK 21
         uses: actions/setup-java@v5
